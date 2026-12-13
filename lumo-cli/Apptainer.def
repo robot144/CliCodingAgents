@@ -1,0 +1,59 @@
+Bootstrap: docker
+From: ubuntu:24.04
+
+%labels
+    Maintainer github-copilot
+    Description Apptainer image with Proton Lumo Code CLI installed
+
+%environment
+    # Lumo is installed into /usr/local/bin (see LUMO_INSTALL_DIR below).
+    export PATH=/root/.pixi/bin:/root/.local/bin:/usr/local/bin:$PATH
+
+%files
+    ../opt/bootstrap-workspace.sh /opt/bootstrap-workspace.sh
+    ../opt/AGENTS.md /opt/AGENTS.md
+
+%post
+    set -e
+    export DEBIAN_FRONTEND=noninteractive
+
+    apt-get update
+    # openssl: the Lumo installer uses OpenSSL 3 to verify the signed release manifest.
+    apt-get install -y --no-install-recommends \
+        ca-certificates \
+        curl \
+        epiphany-browser \
+        git \
+        libx11-6 \
+        libxext6 \
+        libxrender1 \
+        openssl \
+        poppler-utils \
+        ripgrep
+    # gh from github repo to get more recent version
+    apt-get install -y wget gpg
+
+    mkdir -p -m 755 /etc/apt/keyrings
+    wget -nv -O /tmp/githubcli.gpg https://cli.github.com/packages/githubcli-archive-keyring.gpg
+    cp /tmp/githubcli.gpg /etc/apt/keyrings/githubcli-archive-keyring.gpg
+    chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg
+
+    mkdir -p -m 755 /etc/apt/sources.list.d
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
+    > /etc/apt/sources.list.d/github-cli.list
+    apt-get update
+    apt-get install -y gh
+
+    rm -rf /var/lib/apt/lists/*
+
+    # Lumo-specific installer (static binary). Install system-wide so it is on PATH
+    # regardless of the per-workspace $HOME used at runtime.
+    curl -fsSL https://lumo.protondownload.com/code/latest/install.sh | LUMO_INSTALL_DIR=/usr/local/bin sh
+    /usr/local/bin/lumo --version
+
+    # Install pixi (Python/multi-language package manager)
+    curl -fsSL https://pixi.sh/install.sh | bash
+
+%runscript
+    # Lumo-specific command entrypoint.
+    exec lumo "$@"

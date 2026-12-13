@@ -16,6 +16,7 @@ We try to keep a few of the main agents up to date and tested. The table below s
 | Mistral Vibe CLI | ✓ | 05-AUG-2026 |
 | Claude Code | ✓ | 04-AUG-2026 |
 | Antigravity CLI | ✓ | 05-AUG-2026 |
+| Lumo Code CLI | ✓ | 13-DEC-2026 |
 
 ### Delft3D-FM agents
 
@@ -55,6 +56,12 @@ Until recently, we also had Delft3D-FM-specific containers, but now we're moving
 - Install with `curl -fsSL https://antigravity.google/cli/install.sh | bash`
 - The launcher binary is `agy`.
 - Antigravity replaces Gemini CLI here for personal-account usage. Google still documents Gemini CLI as an enterprise/API-key path.
+
+### Lumo Code CLI
+- **Description**: Lumo Code is Proton's terminal coding agent, built on its privacy-focused Lumo assistant.
+- [Lumo API / Lumo Code documentation](https://lumo.proton.me/u/0/docs/api) (requires a Proton login)
+- Install with `curl -fsSL https://lumo.protondownload.com/code/latest/install.sh | sh`
+- The launcher binary is `lumo`. Sign in with your Proton account using `lumo login`.
 
 ## Installation
 
@@ -104,6 +111,14 @@ curl -fsSL -o bash_antigravity.sh \
   https://raw.githubusercontent.com/robot144/CliCodingAgents/main/antigravity-cli/bash_antigravity.sh
 chmod +x bash_antigravity.sh
 ./bash_antigravity.sh
+```
+
+**Proton Lumo Code CLI**
+```bash
+curl -fsSL -o bash_lumo.sh \
+  https://raw.githubusercontent.com/robot144/CliCodingAgents/main/lumo-cli/bash_lumo.sh
+chmod +x bash_lumo.sh
+./bash_lumo.sh
 ```
 
 For local builds, offline use, or contributing changes, clone the full repository as described below.
@@ -157,7 +172,7 @@ Examples:
 /path/to/repo/copilot-cli/bash_copilot.sh --bind-file mounts.txt --bind-file-ro mounts-ro.txt
 ```
 
-The current path-preserving bind and bind-persistence behavior is implemented in the Copilot, Claude, Codex, Mistral, and Antigravity launchers.
+The current path-preserving bind and bind-persistence behavior is implemented in the Copilot, Claude, Codex, Mistral, Antigravity, and Lumo launchers.
 
 ### Container initialization
 

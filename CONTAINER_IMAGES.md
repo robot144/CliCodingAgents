@@ -111,6 +111,13 @@ cd antigravity-cli
 ./push_antigravity_image.sh
 ```
 
+There is a matching `lumo-cli` wrapper with Lumo-specific defaults:
+
+```bash
+cd lumo-cli
+./push_lumo_image.sh
+```
+
 By default it expects:
 
 - image: `copilot-cli/copilot-cli.sif`
@@ -131,6 +138,24 @@ You can also pass both the image path and an explicit target:
 ./push_image.sh ./copilot-cli/copilot-cli.sif oras://ghcr.io/robot144/copilot-cli:latest
 ```
 
+## Making a new package public
+
+The first push of a new image name creates a new GHCR package, and GHCR makes new packages **private** by default. The `bash_<agent>.sh` launchers pull images without logging in, so the quick install fails for everyone else until the package is public.
+
+After the first push of a new image:
+
+1. On GitHub, go to your profile → **Packages** → the new package (e.g. `lumo-cli`).
+2. Open **Package settings** → **Change visibility** → **Public**.
+3. Optionally, under **Manage Actions access / Connect repository**, link it to `CliCodingAgents` so it shows on the repository page.
+
+To check it worked, pull the image from a machine or account that is not logged in to GHCR:
+
+```bash
+apptainer pull /tmp/test.sif oras://ghcr.io/robot144/lumo-cli:latest
+```
+
+Later pushes to the same package keep its visibility, so this is only needed once per image.
+
 ## Multiple images
 
 Yes, you can publish multiple container images under the same GitHub account or organization namespace. A common pattern is:
@@ -141,6 +166,7 @@ ghcr.io/robot144/codex-cli:latest
 ghcr.io/robot144/claude-cli:latest
 ghcr.io/robot144/mistral-cli:latest
 ghcr.io/robot144/antigravity-cli:latest
+ghcr.io/robot144/lumo-cli:latest
 ```
 
 Container image names in GHCR do not have to map one-to-one to Git repositories. Package association with a repository is handled separately by GitHub.

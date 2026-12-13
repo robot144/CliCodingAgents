@@ -2,7 +2,7 @@
 
 ## Goal
 
-Provide a safe, sandboxed way to try and compare CLI-based LLM coding agents (Copilot CLI, Codex CLI, Mistral Vibe CLI, Claude Code, Antigravity CLI), each packaged as an Apptainer container, so they can be evaluated without risking the host system or exposing more data than intended. See [README.md](README.md) for full rationale.
+Provide a safe, sandboxed way to try and compare CLI-based LLM coding agents (Copilot CLI, Codex CLI, Mistral Vibe CLI, Claude Code, Antigravity CLI, Lumo Code CLI), each packaged as an Apptainer container, so they can be evaluated without risking the host system or exposing more data than intended. See [README.md](README.md) for full rationale.
 
 
 Shared infrastructure already in place across all containers:
@@ -41,6 +41,14 @@ Shared infrastructure already in place across all containers:
   - [x] **generate container images and push them to ghcr.io**
   - [x] **automatically pull image if missing**
   - [x] **test curl install and add it to the README.md**
+- [x] **Add Proton Lumo Code CLI (`lumo-cli/`)**
+  - [x] **Create Apptainer.def, build, launcher and push scripts from the claude-cli template**
+  - [x] **Build image and test that `lumo` runs**
+  - [x] **Document in README.md and CONTAINER_IMAGES.md**
+  - [x] **Push image to ghcr.io and make the package public**
+  - [x] **Test curl quick install of `bash_lumo.sh`**
+  - [x] **Test `lumo login` inside the container**
+  - [x] **Check whether Lumo reads AGENTS.md (yes, at startup — no symlink needed)**
 - [ ] **Move domain knowledge into installable skills**
   - [x] **Add `gh` for skill management**
   - [x] **Create a dummy skill and document it**

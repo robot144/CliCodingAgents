@@ -1,10 +1,10 @@
 # AGENTS.md
 
-This file gives coding agents (Claude Code, Codex CLI, Copilot CLI, Mistral Vibe CLI, Antigravity CLI, or any other AI assistant working in a checkout of this repo) the context needed to work productively here.
+This file gives coding agents (Claude Code, Codex CLI, Copilot CLI, Mistral Vibe CLI, Antigravity CLI, Lumo Code CLI, or any other AI assistant working in a checkout of this repo) the context needed to work productively here.
 
 ## What this repository is
 
-`CliCodingAgents` is a collection of Apptainer-containerized CLI coding agents, built to let people safely try out and compare LLM-based coding tools (Copilot CLI, ChatGPT Codex CLI, Mistral Vibe CLI, Claude Code, Antigravity CLI). Each agent is packaged as its own container so it can be tested in an isolated sandbox rather than run directly on the host. See [README.md](README.md) for the full background, status table, and usage docs.
+`CliCodingAgents` is a collection of Apptainer-containerized CLI coding agents, built to let people safely try out and compare LLM-based coding tools (Copilot CLI, ChatGPT Codex CLI, Mistral Vibe CLI, Claude Code, Antigravity CLI, Lumo Code CLI). Each agent is packaged as its own container so it can be tested in an isolated sandbox rather than run directly on the host. See [README.md](README.md) for the full background, status table, and usage docs.
 
 There are two flavors of container per agent:
 - **Generic** (`<agent>-cli/`) — the agent alone, for general coding tasks.
