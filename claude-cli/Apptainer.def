@@ -44,6 +44,17 @@ From: ubuntu:24.04
 
     rm -rf /var/lib/apt/lists/*
 
+    # bwrap fails on Apptainer's unbindable root mount ("Can't bind mount /oldroot/...").
+    # Wrap it so it runs in a fresh mount namespace with private propagation.
+    # Used by WebKit (epiphany) and by agent sandboxes such as Codex.
+    if [ -x /usr/bin/bwrap ]; then
+        mv /usr/bin/bwrap /usr/bin/bwrap.real
+        printf '%s\n' '#!/bin/sh' \
+          'exec unshare -U --map-current-user -m --propagation private /usr/bin/bwrap.real "$@"' \
+          > /usr/bin/bwrap
+        chmod 755 /usr/bin/bwrap
+    fi
+
     # Claude-specific installer.
     curl -fsSL https://claude.ai/install.sh | bash
 

@@ -46,6 +46,17 @@ From: ubuntu:24.04
 
     rm -rf /var/lib/apt/lists/*
 
+    # bwrap fails on Apptainer's unbindable root mount ("Can't bind mount /oldroot/...").
+    # Wrap it so it runs in a fresh mount namespace with private propagation.
+    # Used by WebKit (epiphany) and by agent sandboxes such as Codex.
+    if [ -x /usr/bin/bwrap ]; then
+        mv /usr/bin/bwrap /usr/bin/bwrap.real
+        printf '%s\n' '#!/bin/sh' \
+          'exec unshare -U --map-current-user -m --propagation private /usr/bin/bwrap.real "$@"' \
+          > /usr/bin/bwrap
+        chmod 755 /usr/bin/bwrap
+    fi
+
     # Lumo-specific installer (static binary). Install system-wide so it is on PATH
     # regardless of the per-workspace $HOME used at runtime.
     curl -fsSL https://lumo.protondownload.com/code/latest/install.sh | LUMO_INSTALL_DIR=/usr/local/bin sh

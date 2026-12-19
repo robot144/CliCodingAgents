@@ -11,12 +11,12 @@ We try to keep a few of the main agents up to date and tested. The table below s
 
 | Agent | Available | Last tested |
 |---|:---:|:---:|
-| Copilot CLI | ✓ | 05-AUG-2026 |
-| ChatGPT Codex CLI | ✓ | 04-AUG-2026 |
-| Mistral Vibe CLI | ✓ | 05-AUG-2026 |
-| Claude Code | ✓ | 04-AUG-2026 |
-| Antigravity CLI | ✓ | 05-AUG-2026 |
-| Lumo Code CLI | ✓ | 13-DEC-2026 |
+| Copilot CLI | ✓ | 19-DEC-2026 |
+| ChatGPT Codex CLI | ✓ | 19-DEC-2026 |
+| Mistral Vibe CLI | ✓ | 19-DEC-2026 |
+| Claude Code | ✓ | 19-DEC-2026 |
+| Antigravity CLI | ✓ | 19-DEC-2026 |
+| Lumo Code CLI | ✓ | 19-DEC-2026 |
 
 ### Delft3D-FM agents
 
@@ -24,7 +24,7 @@ Until recently, we also had Delft3D-FM-specific containers, but now we're moving
 
 # Content of the containers
 - **pixi** see below for more details.
-- There are tools like popplar available in the containers to support the agents in working with pdf files.
+- There are tools like poppler available in the containers to support the agents in working with pdf files.
 - Many tools keep files in folders like $HOME/.pixi. Environments are stored inside the project folder and persist across container sessions via `.apptainer-home`. This folder is mapped to the host home directory, so you can share environments between container sessions. If you want to start with a clean slate, simply delete the `.apptainer-home` folder and its contents.
 
 ## Available Agents
@@ -186,7 +186,7 @@ A few tools are pre-installed in the containers to support the agents in working
 
 ### pixi — Python & multi-language environment manager
 
-The Claude Code container includes [pixi](https://pixi.sh), a fast, Rust-based package manager built on conda-forge. It allows you to create reproducible environments with Python, R, and compiled libraries (NumPy, GDAL, NetCDF4, CUDA, etc.) without needing system-level installs. Unlike pip/venv, pixi resolves both Python packages and native dependencies together, making it well suited for scientific and data-heavy projects. Environments are stored inside the project folder and persist across container sessions via `.apptainer-home`. 
+All containers include [pixi](https://pixi.sh), a fast, Rust-based package manager built on conda-forge. It allows you to create reproducible environments with Python, R, and compiled libraries (NumPy, GDAL, NetCDF4, CUDA, etc.) without needing system-level installs. Unlike pip/venv, pixi resolves both Python packages and native dependencies together, making it well suited for scientific and data-heavy projects. Environments are stored inside the project folder and persist across container sessions via `.apptainer-home`. 
 
 ```bash
 pixi init myproject && cd myproject # initialise a new project
@@ -241,6 +241,45 @@ NVIDIA GPU detected — enabling GPU passthrough (--nv).
 ```
 
 `--nv` binds the host NVIDIA driver libraries into the container, making the GPU accessible to code running inside. Importantly, only the **driver** needs to be installed on the host — CUDA toolkit libraries (e.g. from a `pixi` or `conda` environment) can live entirely inside the container. On machines without an NVIDIA GPU the flag is silently omitted and the container starts normally.
+
+### Library path
+
+The launchers reset `LD_LIBRARY_PATH` to Apptainer's own library folder (`/.singularity.d/libs`) when they start the container. Without this, a library path set on the host leaks into the container, and programs inside can load host libraries instead of their own. For example, Julia then picks up a host `libzstd` and fails. GPU passthrough still works, because `--nv` places the NVIDIA libraries in that same folder.
+
+## Sandboxes inside the container (bubblewrap)
+
+Some programs in the containers build their own sandbox with [bubblewrap](https://github.com/containers/bubblewrap) (`bwrap`): Codex runs every command and file edit through it, and the epiphany browser (WebKit) uses it for its web pages. Claude Code can also use it, if you turn on its optional sandbox.
+
+Inside an Apptainer container, the root filesystem is mounted *unbindable*, so a plain `bwrap` fails on start with:
+
+```
+bwrap: Can't bind mount /oldroot/ on /newroot/: Unable to mount source on destination: Invalid argument
+```
+
+For Codex this means it cannot run commands or write files at all. For epiphany it means the browser crashes on start.
+
+To fix this, each `Apptainer.def` replaces `/usr/bin/bwrap` with a small wrapper that runs the real binary (`/usr/bin/bwrap.real`) in a fresh mount namespace:
+
+```bash
+exec unshare -U --map-current-user -m --propagation private /usr/bin/bwrap.real "$@"
+```
+
+Your user ID stays the same, and the Apptainer isolation is unchanged. The program's own sandbox then works as a second layer inside the container. Images built from an older `Apptainer.def` do not have this wrapper; rebuild them or pull the latest image. To check, run `cat /usr/bin/bwrap` inside the container: it should show the `unshare` line.
+
+## Troubleshooting
+
+### Codex: "app server did not become ready"
+
+Codex starts a background server that can keep running after the container shell exits, because Apptainer does not give containers their own process list. It also keeps a socket in `/tmp/codex-daemon-<uid>/`, and `/tmp` is shared with the host. After Codex updates itself, the leftover older server can block the new one. The error then says the `app-server control socket is already in use`.
+
+To fix it, stop the leftover processes, then start `codex` again:
+
+```bash
+ps -eo pid,args | grep 'codex app-server' | grep -v grep   # find them
+kill <pid> ...
+```
+
+For a single session, `codex --no-daemon` also avoids the problem.
 
 ## A word of caution
 
