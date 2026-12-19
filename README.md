@@ -24,6 +24,7 @@ Until recently, we also had Delft3D-FM-specific containers, but now we're moving
 
 # Content of the containers
 - **pixi** see below for more details.
+- A web browser (Epiphany) for viewing web pages and HTML output; see [Web browser](#web-browser).
 - There are tools like poppler available in the containers to support the agents in working with pdf files.
 - Many tools keep files in folders like $HOME/.pixi. Environments are stored inside the project folder and persist across container sessions via `.apptainer-home`. This folder is mapped to the host home directory, so you can share environments between container sessions. If you want to start with a clean slate, simply delete the `.apptainer-home` folder and its contents.
 
@@ -231,6 +232,22 @@ ssh -X user@host
 ```
 
 No changes to the container image are needed; the display is forwarded automatically whenever `DISPLAY` is set.
+
+### Web browser
+
+Every container includes the [Epiphany](https://apps.gnome.org/Epiphany/) web browser (GNOME Web), so you or an agent can open web pages, local HTML files and plots made as HTML. It needs a graphical display (see X11 passthrough above). Start it with:
+
+```bash
+epiphany https://example.org          # or: x-www-browser https://example.org
+epiphany file://$PWD/plot.html        # a local file in the workspace
+```
+
+`xdg-open` is only installed in the Antigravity container; in the others, use `epiphany` or `x-www-browser`.
+
+Some notes:
+- The browser runs inside the container, so it can only open local files from the mounted folders.
+- Epiphany sandboxes its web pages with `bwrap`. That only works in images that have the bubblewrap wrapper; in older images the browser crashes on start (see [Sandboxes inside the container](#sandboxes-inside-the-container-bubblewrap)).
+- An agent may run commands with fewer environment variables than your interactive shell. If the browser does not open when an agent starts it, ask the agent to pass `DISPLAY`, `XAUTHORITY`, `DBUS_SESSION_BUS_ADDRESS` and `XDG_RUNTIME_DIR` explicitly, or run the command yourself.
 
 ### NVIDIA GPU passthrough
 
