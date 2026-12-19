@@ -72,89 +72,79 @@ Until recently, we also had Delft3D-FM-specific containers, but now we're moving
 
 ### Quick install (single script, no clone)
 
-The fastest way to get started is with just a copy of one launch script. Each one is self-contained and will pull its matching container image from GitHub Container Registry automatically. Pick the agent you want:
+The fastest way to get started is a copy of `start_agent.sh`. It is self-contained: give it the name of an agent, and it downloads the matching container image from GitHub Container Registry on first use and reuses it after that.
 
-**Claude Code**
 ```bash
-curl -fsSL -o bash_claude.sh \
-  https://raw.githubusercontent.com/robot144/CliCodingAgents/main/claude-cli/bash_claude.sh
-chmod +x bash_claude.sh
-./bash_claude.sh
-```
-
-**Microsoft GitHub Copilot CLI**
-```bash
-curl -fsSL -o bash_copilot.sh \
-  https://raw.githubusercontent.com/robot144/CliCodingAgents/main/copilot-cli/bash_copilot.sh
-chmod +x bash_copilot.sh
-./bash_copilot.sh
-```
-    
-**ChatGPT Codex CLI**
-```bash
-curl -fsSL -o bash_codex.sh \
-  https://raw.githubusercontent.com/robot144/CliCodingAgents/main/codex-cli/bash_codex.sh
-chmod +x bash_codex.sh
-./bash_codex.sh
+curl -fsSL -o start_agent.sh \
+  https://raw.githubusercontent.com/robot144/CliCodingAgents/main/start_agent.sh
+chmod +x start_agent.sh
+./start_agent.sh            # list the available agents
+cd /path/to/your/project
+/path/to/start_agent.sh claude
 ```
 
-**Mistral Vibe CLI**
-```bash
-curl -fsSL -o bash_mistral.sh \
-  https://raw.githubusercontent.com/robot144/CliCodingAgents/main/mistral-cli/bash_mistral.sh
-chmod +x bash_mistral.sh
-./bash_mistral.sh
-```
+Run without arguments, it lists the agents, the command to type inside the container, and which images are already present:
 
-**Google Antigravity CLI**
-```bash
-curl -fsSL -o bash_antigravity.sh \
-  https://raw.githubusercontent.com/robot144/CliCodingAgents/main/antigravity-cli/bash_antigravity.sh
-chmod +x bash_antigravity.sh
-./bash_antigravity.sh
-```
+| Agent | Command inside the container |
+|---|---|
+| `antigravity` | `agy` |
+| `claude` | `claude` |
+| `codex` | `codex` |
+| `copilot` | `copilot` |
+| `lumo` | `lumo` |
+| `mistral` | `vibe` |
 
-**Proton Lumo Code CLI**
-```bash
-curl -fsSL -o bash_lumo.sh \
-  https://raw.githubusercontent.com/robot144/CliCodingAgents/main/lumo-cli/bash_lumo.sh
-chmod +x bash_lumo.sh
-./bash_lumo.sh
-```
+Images are stored next to the script as `<agent>-cli.sif` (300–650 MB each). To get a newer image, delete that file; it is downloaded again on the next start.
 
 For local builds, offline use, or contributing changes, clone the full repository as described below.
 
+### Running the containers
+
+`start_agent.sh` mounts your current working directory into the container, sets up an isolated home directory, and drops you into a shell where you can start the agent:
+
+```bash
+cd /path/to/your/project
+/path/to/repo/start_agent.sh antigravity
+# then inside the container:
+agy
+```
+
+Options:
+
+- `--local` uses your own build in `<agent>-cli/<agent>-cli.sif` instead of the downloaded image; see [Building the containers](#building-the-containers).
+- `--dry-run` prints the `apptainer` command instead of running it.
+- `--help` shows all options.
+- The bind options are described under [Mounted folders](#mounted-folders).
+
+To download from somewhere else, set `<AGENT>_IMAGE_REF`, for example `CLAUDE_IMAGE_REF=oras://ghcr.io/someone/claude-cli:latest`.
+
+> **Deprecated:** the per-agent launchers `<agent>-cli/bash_<agent>.sh` still work, but are replaced by `start_agent.sh` and will be removed. Note that they look for the image in their own folder (`<agent>-cli/<agent>-cli.sif`), like `start_agent.sh --local`.
+
 ### Building the containers
 
-The method above is the quickest way to get started. However, if you want to build the containers locally, or if you want to customize the build, you can do so by following the instructions below.
+The method above is the quickest way to get started. If you want to build the containers locally, or customize the build, use the build script in the agent's folder:
 
 ```bash
 cd /path/to/repo/antigravity-cli
 ./build_antigravity.sh
 ```
 
-For details on local `.sif` images and publishing them to GitHub Container Registry, see [CONTAINER_IMAGES.md](CONTAINER_IMAGES.md).
-
-### Running the containers
-
-Each agent has a dedicated launch script in its folder (e.g. `claude-cli/bash_claude.sh` or `antigravity-cli/bash_antigravity.sh`). The script mounts your current working directory into the container, sets up an isolated home directory, and drops you into a shell where you can invoke the agent.
-
-Some launchers can also pull a published `.sif` image automatically if the local image file is missing, so building the container locally is not always required before first use.
+This creates `antigravity-cli/antigravity-cli.sif`. Test it before uploading with:
 
 ```bash
 cd /path/to/your/project
-/path/to/repo/antigravity-cli/bash_antigravity.sh
-# then inside the container:
-agy
+/path/to/repo/start_agent.sh antigravity --local
 ```
+
+For details on local `.sif` images and publishing them to GitHub Container Registry, see [CONTAINER_IMAGES.md](CONTAINER_IMAGES.md).
 
 ### Mounted folders
 
-The launchers mount the current working directory into the container and keep a hidden `.apptainer-home` folder inside that project folder for persistent data such as pixi environments and configuration files. The newer binding scheme preserves the same absolute path inside the container as on the host whenever possible, so file references are easier to recognize and reuse.
+The launcher mounts the current working directory into the container and keeps a hidden `.apptainer-home` folder inside that project folder for persistent data such as pixi environments and configuration files. The same absolute path is used inside the container as on the host, so file references are easier to recognize and reuse.
 
 The aim is to keep the container isolated from the host system, while still allowing you to work on your project files and share data between container sessions.
 
-Some launchers also support binding extra folders into the container:
+Extra folders can be bound into the container:
 
 - `--bind <path>` mounts a host path read-write at the same path inside the container.
 - `--bind <host:container>` mounts a host path read-write at an explicit container path.
@@ -165,15 +155,15 @@ Some launchers also support binding extra folders into the container:
 
 Relative host paths are resolved against the current working directory for direct `--bind` and `--bind-ro` arguments. In bind files, relative host paths are resolved relative to the bind file's directory. Container target paths must be absolute.
 
+Bind options given on the command line are saved in `binds.txt` and `binds-ro.txt` in the current folder, and loaded automatically next time.
+
 Examples:
 
 ```bash
-/path/to/repo/copilot-cli/bash_copilot.sh --bind data --bind-ro ../shared-models
-/path/to/repo/copilot-cli/bash_copilot.sh --bind /host/data:/container/data
-/path/to/repo/copilot-cli/bash_copilot.sh --bind-file mounts.txt --bind-file-ro mounts-ro.txt
+/path/to/repo/start_agent.sh copilot --bind data --bind-ro ../shared-models
+/path/to/repo/start_agent.sh copilot --bind /host/data:/container/data
+/path/to/repo/start_agent.sh copilot --bind-file mounts.txt --bind-file-ro mounts-ro.txt
 ```
-
-The current path-preserving bind and bind-persistence behavior is implemented in the Copilot, Claude, Codex, Mistral, Antigravity, and Lumo launchers.
 
 ### Container initialization
 
@@ -246,6 +236,7 @@ epiphany file://$PWD/plot.html        # a local file in the workspace
 
 Some notes:
 - The browser runs inside the container, so it can only open local files from the mounted folders.
+- Browser settings are stored in `.apptainer-home/.config/glib-2.0/settings/keyfile` (`GSETTINGS_BACKEND=keyfile`), not in your host desktop settings. `start_agent.sh` creates this file with `ask-for-default=false`, so Epiphany does not ask to become the default browser.
 - Epiphany sandboxes its web pages with `bwrap`. That only works in images that have the bubblewrap wrapper; in older images the browser crashes on start (see [Sandboxes inside the container](#sandboxes-inside-the-container-bubblewrap)).
 - An agent may run commands with fewer environment variables than your interactive shell. If the browser does not open when an agent starts it, ask the agent to pass `DISPLAY`, `XAUTHORITY`, `DBUS_SESSION_BUS_ADDRESS` and `XDG_RUNTIME_DIR` explicitly, or run the command yourself.
 

@@ -1,0 +1,8 @@
+[package]
+name = "robot-say"
+version = "0.1.0"
+edition = "2021"
+description = "Shows the child robot saying a text on the terminal"
+
+[dependencies]
+unicode-width = "0.2"

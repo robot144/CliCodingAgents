@@ -6,14 +6,19 @@ From: ubuntu:24.04
     Description Apptainer image with Antigravity CLI installed
 
 %environment
+    # Keep GNOME settings (epiphany) in the container home, not in the host dconf database.
+    export GSETTINGS_BACKEND=keyfile
     export PATH=/root/.pixi/bin:/root/.local/bin:/usr/local/bin:$PATH
 
 %files
     ../opt/bootstrap-workspace.sh /opt/bootstrap-workspace.sh
     ../opt/AGENTS.md /opt/AGENTS.md
+    ../opt/robot-say/robot-say /usr/local/bin/robot-say
 
 %post
     set -e
+    # /usr/local/bin/robot-say (welcome messages) is copied in by %files, prebuilt
+    # from ../opt/robot-say; see opt/robot-say/README.md for how to rebuild it.
     export DEBIAN_FRONTEND=noninteractive
 
     apt-get update
