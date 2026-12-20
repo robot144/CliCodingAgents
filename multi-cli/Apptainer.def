@@ -1,0 +1,102 @@
+Bootstrap: docker
+From: ubuntu:24.04
+
+%labels
+    Maintainer robot144
+    Description Apptainer image with Claude Code, GitHub Copilot, Antigravity, Lumo Code and Mistral Vibe CLIs installed
+
+%environment
+    # Keep GNOME settings (epiphany) in the container home, not in the host dconf database.
+    export GSETTINGS_BACKEND=keyfile
+    # Claude Code, Antigravity and Mistral Vibe install their launchers into /root/.local/bin.
+    export PATH=/root/.pixi/bin:/root/.local/bin:/usr/local/bin:$PATH
+
+%files
+    ../opt/bootstrap-workspace.sh /opt/bootstrap-workspace.sh
+    ../opt/AGENTS.md /opt/AGENTS.md
+    ../opt/robot-say/robot-say /usr/local/bin/robot-say
+
+%post
+    set -e
+    # /usr/local/bin/robot-say (welcome messages) is copied in by %files, prebuilt
+    # from ../opt/robot-say; see opt/robot-say/README.md for how to rebuild it.
+    export DEBIAN_FRONTEND=noninteractive
+
+    # Codex is left out to keep the image below about 1 GB (ghcr.io upload time limit).
+    # dbus, libsecret-1-0, xdg-utils: for Antigravity. openssl: for the Lumo installer.
+    # python3: only to run Mistral Vibe itself; use pixi for Python in the workspace.
+    apt-get update
+    apt-get install -y --no-install-recommends \
+        ca-certificates \
+        curl \
+        dbus \
+        epiphany-browser \
+        git \
+        libsecret-1-0 \
+        libx11-6 \
+        libxext6 \
+        libxrender1 \
+        openssl \
+        poppler-utils \
+        python3 \
+        ripgrep \
+        xdg-utils
+    # gh from github repo to get more recent version
+    apt-get install -y wget gpg
+
+    mkdir -p -m 755 /etc/apt/keyrings
+    wget -nv -O /tmp/githubcli.gpg https://cli.github.com/packages/githubcli-archive-keyring.gpg
+    cp /tmp/githubcli.gpg /etc/apt/keyrings/githubcli-archive-keyring.gpg
+    chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg
+
+    mkdir -p -m 755 /etc/apt/sources.list.d
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
+    > /etc/apt/sources.list.d/github-cli.list
+    apt-get update
+    apt-get install -y gh
+
+    rm -rf /var/lib/apt/lists/*
+
+    # bwrap fails on Apptainer's unbindable root mount ("Can't bind mount /oldroot/...").
+    # Wrap it so it runs in a fresh mount namespace with private propagation.
+    # Used by WebKit (epiphany) and by agent sandboxes such as Codex.
+    if [ -x /usr/bin/bwrap ]; then
+        mv /usr/bin/bwrap /usr/bin/bwrap.real
+        printf '%s\n' '#!/bin/sh' \
+          'exec unshare -U --map-current-user -m --propagation private /usr/bin/bwrap.real "$@"' \
+          > /usr/bin/bwrap
+        chmod 755 /usr/bin/bwrap
+    fi
+
+    # Claude Code
+    curl -fsSL https://claude.ai/install.sh | bash
+
+    # GitHub Copilot CLI (installs into /usr/local/bin)
+    curl -fsSL https://gh.io/copilot-install | bash
+
+    # Antigravity CLI (agy)
+    curl -fsSL https://antigravity.google/cli/install.sh | bash
+
+    # Proton Lumo Code CLI
+    curl -fsSL https://lumo.protondownload.com/code/latest/install.sh | LUMO_INSTALL_DIR=/usr/local/bin sh
+
+    # Mistral Vibe CLI, installed via uv
+    curl -LsSf https://astral.sh/uv/install.sh | bash
+    /root/.local/bin/uv tool install mistral-vibe
+    rm -rf /root/.cache/uv
+
+    # Install pixi (Python/multi-language package manager)
+    curl -fsSL https://pixi.sh/install.sh | bash
+
+    # Stop the build if one of the agents is missing.
+    export PATH=/root/.pixi/bin:/root/.local/bin:/usr/local/bin:$PATH
+    for agent in claude copilot agy lumo vibe; do
+        command -v "$agent" || { echo "Agent not installed: $agent" >&2; exit 1; }
+    done
+
+%runscript
+    # No single default agent: give the command to run, e.g. claude, copilot, agy, lumo or vibe.
+    if [ $# -eq 0 ]; then
+        exec /bin/bash
+    fi
+    exec "$@"
