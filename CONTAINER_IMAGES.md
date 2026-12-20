@@ -118,6 +118,13 @@ cd lumo-cli
 ./push_lumo_image.sh
 ```
 
+There is a matching `multi-cli` wrapper for the image that combines all agents except Codex:
+
+```bash
+cd multi-cli
+./push_multi_image.sh
+```
+
 By default it expects:
 
 - image: `copilot-cli/copilot-cli.sif`

@@ -10,6 +10,8 @@ There are two flavors of container per agent:
 - **Generic** (`<agent>-cli/`) — the agent alone, for general coding tasks.
 - **Delft3D-FM** (`<agent>-delft3d-cli/`) — the agent paired with a Delft3D-FM hydrodynamic modelling install, for Deltares-style workflows.
 
+In addition, `multi-cli/` combines all agents except Codex in one image (Codex is left out for size), for experiments where one agent starts another. When you change a shared part or one of these installers in a single-agent `Apptainer.def`, apply it to `multi-cli/Apptainer.def` too.
+
 ## Repository layout
 
 ```

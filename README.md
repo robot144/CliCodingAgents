@@ -17,6 +17,7 @@ We try to keep a few of the main agents up to date and tested. The table below s
 | Claude Code | ✓ | 19-DEC-2026 |
 | Antigravity CLI | ✓ | 19-DEC-2026 |
 | Lumo Code CLI | ✓ | 19-DEC-2026 |
+| Multi (all except Codex) | ✓ | 20-DEC-2026 |
 
 ### Delft3D-FM agents
 
@@ -64,6 +65,15 @@ Until recently, we also had Delft3D-FM-specific containers, but now we're moving
 - Install with `curl -fsSL https://lumo.protondownload.com/code/latest/install.sh | sh`
 - The launcher binary is `lumo`. Sign in with your Proton account using `lumo login`.
 
+### Multi (all agents except Codex)
+- **Description**: one container with Claude Code, Copilot, Antigravity, Lumo and Mistral Vibe, for experiments where one agent starts another, for example as a judge or for feedback.
+- **Status**: the image builds and the agents run. Starting one agent from another is still experimental: Claude starting Mistral Vibe has been tested, the other combinations not yet.
+- Start it with `start_agent.sh multi`. The image is about 900 MB.
+- The commands are `claude`, `copilot`, `agy`, `lumo` and `vibe`. Log in to each agent you want to use once per workspace.
+- Codex is left out to keep the image below about 1 GB: ghcr.io allows 10 minutes per upload, which is tight on a slow connection.
+- The [`agent-runner`](https://github.com/robot144/local_library_skills) skill is meant for starting one agent from another; it currently supports Claude Code only. It needs PyYAML in the workspace: `pixi add pyyaml`.
+- **Less isolation between agents**: they share one home folder, so each agent can read the others' credentials. Use a single-agent container if you don't need this.
+
 ## Installation
 
 ### Pre-requisites
@@ -93,8 +103,9 @@ Run without arguments, it lists the agents, the command to type inside the conta
 | `copilot` | `copilot` |
 | `lumo` | `lumo` |
 | `mistral` | `vibe` |
+| `multi` | `claude`, `copilot`, `agy`, `lumo` or `vibe` |
 
-Images are stored next to the script as `<agent>-cli.sif` (300–650 MB each). To get a newer image, delete that file; it is downloaded again on the next start.
+Images are stored next to the script as `<agent>-cli.sif` (about 300–950 MB each). To get a newer image, delete that file; it is downloaded again on the next start.
 
 For local builds, offline use, or contributing changes, clone the full repository as described below.
 

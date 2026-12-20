@@ -6,6 +6,7 @@ copilot-cli/test/
 copilot-delft3d-cli/test/
 mistral-cli/test/
 lumo-cli/test/
+multi-cli/test/
 # pixi environments
 .pixi/*
 !.pixi/config.toml

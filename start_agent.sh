@@ -15,6 +15,7 @@ registry="${CLI_AGENTS_REGISTRY:-oras://ghcr.io/robot144}"
 # ---------------------------------------------------------------------------
 # Agent table. To add an agent, add a line here and a case in agent_messages.
 #   name | command in container | description | workspace instructions
+# An image with several agents lists its commands separated by slashes.
 # workspace instructions: none, agents (copy /opt/AGENTS.md if missing),
 #                         claude (as agents, plus a CLAUDE.md symlink)
 # ---------------------------------------------------------------------------
@@ -25,6 +26,7 @@ agent_table=(
   "copilot|copilot|GitHub Copilot CLI|none"
   "lumo|lumo|Proton Lumo Code|agents"
   "mistral|vibe|Mistral Vibe CLI|none"
+  "multi|claude/copilot/agy/lumo/vibe|All agents except Codex|claude"
 )
 
 agent_messages() {
@@ -52,13 +54,20 @@ agent_messages() {
         echo "Warning: MISTRAL_API_KEY is not set. Set it before running mistral-vibe." >&2
       fi
       ;;
+    multi)
+      echo "Log in to each agent once before letting one agent start another."
+      echo "The agents share one home folder, so each can read the others' credentials."
+      if [[ -z "${MISTRAL_API_KEY:-}" ]]; then
+        echo "Warning: MISTRAL_API_KEY is not set. Set it if you want to use vibe." >&2
+      fi
+      ;;
   esac
 }
 
 # Extra arguments for apptainer exec, per agent.
 agent_env_args() {
   case "$1" in
-    mistral) printf '%s\0' --env "MISTRAL_API_KEY=${MISTRAL_API_KEY:-}" ;;
+    mistral|multi) printf '%s\0' --env "MISTRAL_API_KEY=${MISTRAL_API_KEY:-}" ;;
   esac
 }
 
@@ -83,13 +92,13 @@ list_agents() {
   local entry name cmd desc instr downloaded local_build
   echo "Available agents:"
   echo
-  printf '  %-12s %-9s %-24s %-12s %s\n' "AGENT" "COMMAND" "DESCRIPTION" "DOWNLOADED" "LOCAL BUILD (--local)"
+  printf '  %-12s %-29s %-24s %-12s %s\n' "AGENT" "COMMAND" "DESCRIPTION" "DOWNLOADED" "LOCAL BUILD (--local)"
   for entry in "${agent_table[@]}"; do
     IFS='|' read -r name cmd desc instr <<<"$entry"
     downloaded="no" local_build="no"
     [[ -f "$(downloaded_image "$name")" ]] && downloaded="yes"
     [[ -f "$(local_build_image "$name")" ]] && local_build="yes"
-    printf '  %-12s %-9s %-24s %-12s %s\n' "$name" "$cmd" "$desc" "$downloaded" "$local_build"
+    printf '  %-12s %-29s %-24s %-12s %s\n' "$name" "$cmd" "$desc" "$downloaded" "$local_build"
   done
   echo
   echo "Images are downloaded to $script_dir/<agent>-cli.sif on first start."
@@ -455,7 +464,7 @@ fi
 # Welcome message inside the container, just before the shell starts, so it is
 # not scrolled away by the bootstrap output. robot-say (from opt/robot-say) is only
 # in images built with it; older images fall back to plain echo.
-welcome_text="$agent_desc"$'\n'"Type '$agent_cmd' to start."
+welcome_text="$agent_desc"$'\n'"Type '${agent_cmd//\//\' or \'}' to start."
 welcome_quoted="$(printf '%q' "$welcome_text")"
 inner_cmd+=" if command -v robot-say >/dev/null 2>&1; then robot-say $welcome_quoted; else echo $welcome_quoted; fi;"
 inner_cmd+=" exec /bin/bash -i"
