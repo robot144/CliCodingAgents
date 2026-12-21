@@ -168,6 +168,16 @@ Relative host paths are resolved against the current working directory for direc
 
 Bind options given on the command line are saved in `binds.txt` and `binds-ro.txt` in the current folder, and loaded automatically next time.
 
+Inside the container, `~` and `$HOME` point to the project's `.apptainer-home`, not to your home on the host. So `~/Nextcloud/data` does not work there, even when `/home/you/Nextcloud/data` is mounted. To reach mounted folders under your host home, use one of:
+
+- the full path, e.g. `/home/you/Nextcloud/data`;
+- `~/host/Nextcloud/data`: `~/host` is a link to your host home path, created by `start_agent.sh`;
+- `$HOST_HOME/Nextcloud/data`: `HOST_HOME` is set to your host home path.
+
+Only mounted folders appear there; the rest of your host home stays out of the container. On the host itself, `.apptainer-home/host` is a link to your real home.
+
+As a reminder, a file `THIS_IS_NOT_THE_REAL_HOME_OF_THE_HOST` with a short explanation appears in both `~` and `$HOST_HOME` inside the container.
+
 Examples:
 
 ```bash

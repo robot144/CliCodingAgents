@@ -15,6 +15,14 @@ This workspace is intended to be used with CLI coding agents inside the Apptaine
 - Treat user files and local changes as authoritative; do not overwrite them casually.
 - If an `AGENTS.md`, `pyproject.toml`, or `pixi.toml` already exists in the project, prefer that project-specific configuration over container defaults.
 
+## Home folder and host paths
+
+- Inside the container, `~` and `$HOME` are the project's `.apptainer-home`, not the user's home on the host. A file `THIS_IS_NOT_THE_REAL_HOME_OF_THE_HOST` in `~` is a reminder of this.
+- Folders mounted from the host keep their host path. When a user mentions a path such as `~/Nextcloud/data`, they mean their host home: inside the container, use `~/host/Nextcloud/data`, `$HOST_HOME/Nextcloud/data` or the full path.
+- `~/host` is a link to the host home path, and `$HOST_HOME` contains that path. Only mounted folders appear there; the rest of the host home is not available. If a folder is missing, ask the user to mount it (`start_agent.sh <agent> --bind-ro <path>`) instead of searching for it elsewhere.
+- Extra mounted folders are listed in `binds.txt` (read-write) and `binds-ro.txt` (read-only) in the project folder, if present. Do not try to write to read-only folders.
+- Avoid commands that follow links through `~/host`, such as `find -L ~`, which can see the project twice.
+
 ## Julia via pixi and juliaup
 
 - Julia is not pre-installed. Install it per project through `pixi` with `juliaup`:

@@ -402,6 +402,49 @@ fi
 # container home, instead of being written over the shared session bus to the
 # host's dconf database. Pre-set the keyfile so epiphany does not ask to become
 # the default browser.
+# Inside the container, ~ is the project home above, not your host home. Mounted
+# folders keep their host path, so ~/host (a link to the host home path) and
+# $HOST_HOME reach them, e.g. ~/host/Nextcloud/data. Folders that are not mounted
+# do not appear there. On the host itself the link shows your real home.
+host_home="${HOME:-}"
+host_link="$home_dir_host/host"
+if [[ $dry_run -eq 0 && -n "$host_home" && "$host_home" != "$home_dir_host" ]]; then
+  if [[ ! -e "$host_link" && ! -L "$host_link" ]]; then
+    ln -s "$host_home" "$host_link"
+  elif [[ ! -L "$host_link" ]]; then
+    echo "Warning: $host_link exists and is not a link; ~/host is not available." >&2
+  fi
+fi
+
+# A note in the container home and in the host home path inside the container,
+# saying that neither is your real home. The host home path is read-only in the
+# container, so the note is mounted there as a file.
+marker_name="THIS_IS_NOT_THE_REAL_HOME_OF_THE_HOST"
+marker_file="$home_dir_host/$marker_name"
+if [[ $dry_run -eq 0 && ! -d "$marker_file" ]]; then
+  cat > "$marker_file" <<EOF
+This is not your real home folder on the host.
+Inside the container, ~ is the project's .apptainer-home:
+  $home_dir_host
+Only mounted folders appear under ${host_home:-your host home}; the rest of your home is not here.
+Reach mounted folders with full paths, ~/host/... or \$HOST_HOME/...
+EOF
+fi
+# Mount it into the host home path only if that path is not itself mounted
+# (e.g. when started from your home folder): there the note would be wrong, and
+# Apptainer could create an empty file in your real home.
+marker_args=()
+host_home_is_mounted() {
+  local spec dest
+  for dest in "$bind_path" "${rw_bind_specs[@]#*:}" "${ro_bind_specs[@]#*:}"; do
+    [[ "$host_home" == "$dest" || "$host_home" == "$dest"/* ]] && return 0
+  done
+  return 1
+}
+if [[ -n "$host_home" && "$host_home" != "$home_dir_host" ]] && ! host_home_is_mounted; then
+  marker_args+=(--bind "$marker_file:$host_home/$marker_name:ro")
+fi
+
 gsettings_keyfile="$home_dir_host/.config/glib-2.0/settings/keyfile"
 if [[ $dry_run -eq 0 && ! -e "$gsettings_keyfile" ]]; then
   mkdir -p "$(dirname "$gsettings_keyfile")"
@@ -466,6 +509,18 @@ fi
 # in images built with it; older images fall back to plain echo.
 welcome_text="$agent_desc"$'\n'"Type '${agent_cmd//\//\' or \'}' to start."
 welcome_quoted="$(printf '%q' "$welcome_text")"
+# Check inside the container that each extra folder is really mounted, so a
+# failed mount shows up at start instead of as a missing folder later.
+mount_check() {
+  local kind="$1" spec dest
+  shift
+  for spec in "$@"; do
+    dest="${spec#*:}"
+    printf ' if [[ -d %q ]]; then echo "Mounted (%s): "%q" ($(ls -A %q | wc -l) entries)"; else echo "WARNING: not mounted (%s): "%q >&2; fi;' \
+      "$dest" "$kind" "$dest" "$dest" "$kind" "$dest"
+  done
+}
+inner_cmd+="$(mount_check read-write "${rw_bind_specs[@]}")$(mount_check read-only "${ro_bind_specs[@]}")"
 inner_cmd+=" if command -v robot-say >/dev/null 2>&1; then robot-say $welcome_quoted; else echo $welcome_quoted; fi;"
 inner_cmd+=" exec /bin/bash -i"
 
@@ -474,19 +529,27 @@ echo "Using host home: $home_dir_host"
 echo "Container home target: $home_dir_container"
 echo "Starting shell in container: $image"
 echo "Use 'exit' to leave the container shell."
+for spec in "${rw_bind_specs[@]}"; do echo "Extra folder (read-write): ${spec%%:*} -> ${spec#*:}"; done
+for spec in "${ro_bind_specs[@]}"; do echo "Extra folder (read-only):  ${spec%%:*} -> ${spec#*:}"; done
 agent_messages "$agent"
 echo "Python environment manager 'pixi' is available (https://pixi.sh)."
+if [[ -n "$host_home" ]]; then
+  echo "Inside, ~ is the project home. Mounted host folders are under ~/host and \$HOST_HOME ($host_home)."
+fi
 
 apptainer_cmd=(apptainer exec --no-home
   # Do not let a host library path leak in (e.g. libzstd clash with Julia).
   --env LD_LIBRARY_PATH=/.singularity.d/libs
   # Store GNOME settings in the keyfile above, not in the host's dconf database.
   --env GSETTINGS_BACKEND=keyfile
+  # The host home path, for reaching mounted folders: see ~/host above.
+  ${host_home:+--env "HOST_HOME=$host_home"}
   "${agent_args[@]}"
   --home "$home_dir_container"
   --bind "$bind_path:$bind_path"
   --bind "$home_dir_host:$home_dir_container"
   "${additional_bind_args[@]}"
+  "${marker_args[@]}"
   --pwd "$bind_path"
   "${gpu_args[@]}"
   "${x11_args[@]}"

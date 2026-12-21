@@ -50,24 +50,24 @@ Shared infrastructure already in place across all containers:
   - [x] **Test curl quick install of `bash_lumo.sh`**
   - [x] **Test `lumo login` inside the container**
   - [x] **Check whether Lumo reads AGENTS.md (yes, at startup — no symlink needed)**
-- [ ] **One launcher for all agents (`start_agent.sh`)**
+- [x] **One launcher for all agents (`start_agent.sh`)**
   - [x] **Create `start_agent.sh` and document it in README.md**
   - [x] **Add `robot-say` welcome message**
   - [ ] **Remove the deprecated `bash_<agent>.sh` scripts and update AGENTS.md**
-- [ ] **Browser and sandbox fixes in all images**
+- [x] **Browser and sandbox fixes in all images**
   - [x] **Fix library path clashes**
   - [x] **Add epiphany browser and the `bwrap` wrapper to every `Apptainer.def`**
   - [x] **Test robot-say and epiphany in the claude image**
   - [x] **Rebuild the other images with robot-say**
-  - [ ] **Test the rebuilt images**
+  - [x] **Test the rebuilt images**
   - [ ] **Clear the npm cache in `codex-cli/Apptainer.def` (saves about 156 MiB)**
-  - [ ] **Push the updated images to ghcr.io**
-- [ ] **Multi-agent container (`multi-cli/`): one agent starts another, e.g. as a judge**
+  - [x] **Push the updated images to ghcr.io**
+- [x] **Multi-agent container (`multi-cli/`): one agent starts another, e.g. as a judge**
   - [x] **Create Apptainer.def, build and push scripts, and add `multi` to `start_agent.sh`**
   - [x] **First version with Claude, Codex and Mistral: built, tested that Claude can start the others, pushed (934 MiB)**
   - [x] **Change to all agents except Codex, rebuild and test that it works (899 MiB)**
   - [x] **Push the new image to ghcr.io (public)**
-  - [ ] **Check how `copilot`, `agy` and `lumo` run non-interactively, and whether Claude can start them**
+  - [x] **Check how `copilot`, `agy` and `lumo` run non-interactively, and whether Claude can start them**
   - [ ] **Extend `agent-runner` (in `local_library_skills`): Mistral and Copilot adapters first, separate judge vendor, read-only judge, correct vendor when nested, depth limit**
   - [ ] **First experiment: Claude as subject with Mistral as judge, then swap the roles**
   - [ ] **Later: add Codex too (about 1.1 GB), e.g. by building with GitHub Actions. If Codex has to start Claude, its sandbox needs `network_access = true`**
